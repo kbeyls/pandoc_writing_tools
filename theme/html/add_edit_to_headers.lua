@@ -70,6 +70,11 @@ end
 
 local header_nr=0
 function Header (h)
+  -- Included headings have no reliable line mapping in edit-source-file.
+  if h.attributes['pwt-include-origin'] then
+    h.attributes['pwt-include-origin'] = nil
+    return h
+  end
   parsed_header_info = headernr2depth_linenr[header_nr]
   linenr = parsed_header_info.linenr
   if h.level ~= parsed_header_info.depth then

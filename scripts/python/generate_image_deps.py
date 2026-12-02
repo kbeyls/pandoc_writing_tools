@@ -11,14 +11,14 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
-import subprocess
 import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
+
+from markdown_includes import read_expanded_markdown
 
 
 REMOTE_SCHEMES = {"data", "ftp", "ftps", "http", "https", "mailto", "tel"}
@@ -148,21 +148,14 @@ def drawio_dependency(
     return rendered.with_suffix(".drawio")
 
 
-def read_pandoc_json(markdown_path: Path, markdown_format: str) -> object:
-    """Parse one Markdown file with Pandoc and return its decoded JSON tree.
-
-    `markdown_path` points to the source document. `markdown_format` is passed
-    to Pandoc's `--from` option. The function raises `CalledProcessError` if
-    Pandoc fails and returns the parsed JSON object on success.
-    """
-
-    result = subprocess.run(
-        ["pandoc", str(markdown_path), "--from", markdown_format, "-t", "json"],
-        check=True,
-        stdout=subprocess.PIPE,
-        text=True,
-    )
-    return json.loads(result.stdout)
+def read_pandoc_json(
+    markdown_path: Path, markdown_format: str, content_root: Path | None = None,
+) -> object:
+    """Parse Markdown with the same include expansion used by rendering."""
+    return read_expanded_markdown(
+        markdown_path, content_root or markdown_path.resolve().parent.parent,
+        markdown_format,
+    ).document
 
 
 def resolve_image_target(
@@ -233,7 +226,7 @@ def deps_for_document(
     """
 
     build_dir = content_root / "build"
-    pandoc_json = read_pandoc_json(markdown_path, markdown_format)
+    pandoc_json = read_pandoc_json(markdown_path, markdown_format, content_root)
     image_references = iter_image_references(pandoc_json)
     dependencies: dict[str, set[Path]] = {}
     for profile_name, default_extension in profiles.items():

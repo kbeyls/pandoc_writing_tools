@@ -357,6 +357,11 @@ margin-left: 40px;
     <li><a href="#sec:github-links" id="toc-sec:github-links"><span class="toc-section-number">1.8</span> Linking to github issues and
     edit links<span class="feedback-button"> [give
     feedback]</span></a></li>
+    <li><a href="#sec:includes" id="toc-sec:includes"><span class="toc-section-number">1.9</span> Included Markdown<span class="feedback-button"> [give feedback]</span></a>
+    <ul>
+    <li><a href="#sec:included-section" id="toc-sec:included-section"><span class="toc-section-number">1.9.1</span> Included section</a></li>
+    <li><a href="#sec:shifted-include" id="toc-sec:shifted-include"><span class="toc-section-number">1.9.2</span> A shifted heading</a></li>
+    </ul></li>
     </ul></li>
     <li><a href="#index-header" id="toc-index-header">Index</a></li>
     <li><a href="#sec:standard-pandoc-regression" id="toc-sec:standard-pandoc-regression"><span class="toc-section-number">2</span> Standard Pandoc Regression
@@ -435,6 +440,14 @@ feedback]</a><br />
 <a href="#sec:github-links">1.8 Linking to github issues and edit links
 [give feedback]</a><br />
 
+<a href="#sec:includes">1.9 Included Markdown [give feedback]</a><br />
+
+<div class="toc-list">
+<a href="#sec:included-section">1.9.1 Included section</a><br />
+
+<a href="#sec:shifted-include">1.9.2 A shifted heading</a><br />
+
+</div>
 </div>
 <p>This section’s mini-TOC includes the H4 heading below:</p>
 <div class="toc-list">
@@ -504,6 +517,37 @@ feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit
 <p>Github issue link when enabled: Github issue <a href="https://github.com/kbeyls/pandoc_writing_tools/issues/1"><img role="img" aria-label="#1" src="data:image/<BASE64>" alt="#1" /></a>.</p>
 <p>Edit links appear as little pencil icons at the end of headers when
 <code>add_edit_to_headers.lua</code> is enabled.</p>
+<h2 data-number="1.9" data-section-number="1.9" id="sec:includes"><span class="header-section-number">1.9</span> Included Markdown<a href="#sec:includes" class="selflink"></a><span class="feedback-button">
+<a href="mailto:docs@example.com?subject=%5BFeedback%5D%20pandoc_writing_tools%20Feature%20Demo%20v<VER>%20-%20Section%3A%20Included%20Markdown&amp;body=Hi%2C%0D%0A%0D%0AI%20have%20some%20feedback%20regarding%20the%20section%20%27Included%20Markdown%27%20in%20%27pandoc_writing_tools%20Feature%20Demo%27%20v<VER>.%0D%0A%0D%0A">[give
+feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit/main/examples/feature-demo/src/feature-demo.md#L113" class="suggestedit" title="Suggest an edit"></a></h2>
+<p>The following content comes from separate files. It participates in
+the same numbering, mini-TOC, and bibliography as this document. See
+section <a href="#sec:included-section">1.9.1 (“Included
+section”)</a>.</p>
+<!--
+SPDX-FileCopyrightText: <text>Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com></text>
+SPDX-License-Identifier: MIT
+-->
+<h3 data-number="1.9.1" data-section-number="1.9.1" id="sec:included-section"><span class="header-section-number">1.9.1</span> Included section<a href="#sec:included-section" class="selflink"></a></h3>
+<p>This paragraph was included from a reusable Markdown file.</p>
+<!--
+SPDX-FileCopyrightText: <text>Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com></text>
+SPDX-License-Identifier: MIT
+-->
+<p>Nested includes also contribute citations <span class="citation" data-cites="included2026">(Example 2026)</span> and images. This
+fragment can refer back to section <a href="#sec:overview">1 (“feature
+overview”)</a>.</p>
+<figure id="fig:included-demo" data-count="2">
+<img role="img" aria-label="A figure from nested content" src="data:image/<BASE64>" alt="A figure from nested content" />
+<figcaption>Figure 2: A figure from nested content</figcaption>
+</figure>
+<!--
+SPDX-FileCopyrightText: <text>Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com></text>
+SPDX-License-Identifier: MIT
+-->
+<h3 data-number="1.9.2" data-section-number="1.9.2" id="sec:shifted-include"><span class="header-section-number">1.9.2</span> A shifted heading<a href="#sec:shifted-include" class="selflink"></a></h3>
+<p>This level-one source heading becomes level three at its include
+site.</p>
 <h1 class="unnumbered" id="index-header">Index</h1>
 <div class="index-entry-list">
 <span class="index-entry"><span class="index-entry-text">alpha</span>
@@ -522,7 +566,7 @@ feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit
 </div>
 <h1 data-number="2" data-section-number="2" id="sec:standard-pandoc-regression"><span class="header-section-number">2</span> Standard Pandoc Regression
 Coverage<a href="#sec:standard-pandoc-regression" class="selflink"></a><span class="feedback-button"> <a href="mailto:docs@example.com?subject=%5BFeedback%5D%20pandoc_writing_tools%20Feature%20Demo%20v<VER>%20-%20Section%3A%20Standard%20Pandoc%20Regression%20Coverage&amp;body=Hi%2C%0D%0A%0D%0AI%20have%20some%20feedback%20regarding%20the%20section%20%27Standard%20Pandoc%20Regression%20Coverage%27%20in%20%27pandoc_writing_tools%20Feature%20Demo%27%20v<VER>.%0D%0A%0D%0A">[give
-feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit/main/examples/feature-demo/src/feature-demo.md#L116" class="suggestedit" title="Suggest an edit"></a></h1>
+feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit/main/examples/feature-demo/src/feature-demo.md#L130" class="suggestedit" title="Suggest an edit"></a></h1>
 <p>The features in this final section are standard Pandoc features. They
 are not features added or enabled by the pandoc_writing_tools Lua
 filters.</p>
@@ -531,7 +575,7 @@ features keep working across output formats. In particular, it helps
 catch accidentally missing dependencies that are needed for LaTeX/PDF
 output when standard Pandoc constructs trigger extra TeX packages.</p>
 <h2 data-number="2.1" data-section-number="2.1" id="sec:standard-pandoc-tables"><span class="header-section-number">2.1</span> Tables<a href="#sec:standard-pandoc-tables" class="selflink"></a><span class="feedback-button"> <a href="mailto:docs@example.com?subject=%5BFeedback%5D%20pandoc_writing_tools%20Feature%20Demo%20v<VER>%20-%20Section%3A%20Tables&amp;body=Hi%2C%0D%0A%0D%0AI%20have%20some%20feedback%20regarding%20the%20section%20%27Tables%27%20in%20%27pandoc_writing_tools%20Feature%20Demo%27%20v<VER>.%0D%0A%0D%0A">[give
-feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit/main/examples/feature-demo/src/feature-demo.md#L126" class="suggestedit" title="Suggest an edit"></a></h2>
+feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit/main/examples/feature-demo/src/feature-demo.md#L140" class="suggestedit" title="Suggest an edit"></a></h2>
 <p>This table exercises Pandoc’s standard Markdown table support. For
 LaTeX/PDF output, Pandoc renders this construct through
 longtable-compatible LaTeX.</p>
@@ -578,29 +622,29 @@ Pandoc renders this standard table construct with the
 </tbody>
 </table>
 <h2 data-number="2.2" data-section-number="2.2" id="sec:standard-pandoc-math"><span class="header-section-number">2.2</span> Math<a href="#sec:standard-pandoc-math" class="selflink"></a><span class="feedback-button"> <a href="mailto:docs@example.com?subject=%5BFeedback%5D%20pandoc_writing_tools%20Feature%20Demo%20v<VER>%20-%20Section%3A%20Math&amp;body=Hi%2C%0D%0A%0D%0AI%20have%20some%20feedback%20regarding%20the%20section%20%27Math%27%20in%20%27pandoc_writing_tools%20Feature%20Demo%27%20v<VER>.%0D%0A%0D%0A">[give
-feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit/main/examples/feature-demo/src/feature-demo.md#L147" class="suggestedit" title="Suggest an edit"></a></h2>
+feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit/main/examples/feature-demo/src/feature-demo.md#L161" class="suggestedit" title="Suggest an edit"></a></h2>
 <p>This paragraph exercises Pandoc’s standard inline math support, <span class="math inline"><em>a</em> &lt; <em>b</em></span>, in ordinary
 text.</p>
 <p>The display math below exercises Pandoc’s standard display math
 support.</p>
 <p><span class="math display"><em>E</em> = <em>m</em><em>c</em><sup>2</sup></span></p>
 <h2 data-number="2.3" data-section-number="2.3" id="sec:standard-pandoc-images"><span class="header-section-number">2.3</span> Images<a href="#sec:standard-pandoc-images" class="selflink"></a><span class="feedback-button"> <a href="mailto:docs@example.com?subject=%5BFeedback%5D%20pandoc_writing_tools%20Feature%20Demo%20v<VER>%20-%20Section%3A%20Images&amp;body=Hi%2C%0D%0A%0D%0AI%20have%20some%20feedback%20regarding%20the%20section%20%27Images%27%20in%20%27pandoc_writing_tools%20Feature%20Demo%27%20v<VER>.%0D%0A%0D%0A">[give
-feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit/main/examples/feature-demo/src/feature-demo.md#L158" class="suggestedit" title="Suggest an edit"></a></h2>
+feedback]</a></span><a href="https://github.com/kbeyls/pandoc_writing_tools/edit/main/examples/feature-demo/src/feature-demo.md#L172" class="suggestedit" title="Suggest an edit"></a></h2>
 <p>The image below uses Pandoc’s standard image syntax with an
 extensionless logical build target. Its source file on disk keeps an
 <code>.excalidraw.svg</code> extension so Excalidraw-aware tools can
 still recognize and edit it.</p>
-<figure id="fig:standard-pandoc-excalidraw" data-count="2">
+<figure id="fig:standard-pandoc-excalidraw" data-count="3">
 <img role="img" aria-label="An Excalidraw-style SVG fixture" src="data:image/<BASE64>" alt="An Excalidraw-style SVG fixture" />
-<figcaption>Figure 2: An Excalidraw-style SVG fixture</figcaption>
+<figcaption>Figure 3: An Excalidraw-style SVG fixture</figcaption>
 </figure>
 <p>The next image uses the same extensionless Markdown convention, but
 its source is a Graphviz DOT file. Make renders the logical image as SVG
 for HTML, PDF for LaTeX, and PNG for output formats such as Confluence,
 Word, and PowerPoint.</p>
-<figure id="fig:standard-pandoc-graphviz" data-count="3">
+<figure id="fig:standard-pandoc-graphviz" data-count="4">
 <img role="img" aria-label="A Graphviz DOT fixture rendered in the format needed by each output" src="data:image/<BASE64>" data-confluence-width="880px" alt="A Graphviz DOT fixture rendered in the format needed by each output" />
-<figcaption>Figure 3: A Graphviz DOT fixture rendered in the format
+<figcaption>Figure 4: A Graphviz DOT fixture rendered in the format
 needed by each output</figcaption>
 </figure>
 <p>The Graphviz figure intentionally renders at a wide 880-pixel width
@@ -609,6 +653,10 @@ diagram. Other output formats retain their own sizing behavior.</p>
 <div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
 <div id="ref-doe2020" class="csl-entry" role="listitem">
 Doe, Jane. 2020. <span>“Demo Reference.”</span> <em>Demo Journal</em>.
+</div>
+<div id="ref-included2026" class="csl-entry" role="listitem">
+Example, Alex. 2026. <span>“Reference from Included Content.”</span>
+<em>Demo Journal</em>.
 </div>
 </div>
 </main>

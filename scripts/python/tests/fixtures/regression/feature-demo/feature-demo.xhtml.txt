@@ -44,6 +44,13 @@ SPDX-License-Identifier: MIT
 <ac:link ac:anchor="sec:todos"><ac:link-body>1.7 TODOs</ac:link-body></ac:link><br/>
 
 <ac:link ac:anchor="sec:github-links"><ac:link-body>1.8 Linking to github issues and edit links</ac:link-body></ac:link><br/>
+
+<ac:link ac:anchor="sec:includes"><ac:link-body>1.9 Included Markdown</ac:link-body></ac:link><br/>
+
+<div style="margin-left: 40px;"><ac:link ac:anchor="sec:included-section"><ac:link-body>1.9.1 Included section</ac:link-body></ac:link><br/>
+
+<ac:link ac:anchor="sec:shifted-include"><ac:link-body>1.9.2 A shifted heading</ac:link-body></ac:link><br/>
+</div>
 </div>
 
 <p>This section’s mini-TOC includes the H4 heading below:</p>
@@ -114,6 +121,49 @@ Figure 1: A demo figure
 <p>Github issue link when enabled: Github issue <span class="issue">1</span>.</p>
 
 <p>Edit links appear as little pencil icons at the end of headers when <code>add_edit_to_headers.lua</code> is enabled.</p>
+
+<ac:structured-macro ac:name="anchor" ac:schema-version="1"><ac:parameter ac:name="">sec:includes</ac:parameter></ac:structured-macro><h2 id="sec:includes">1.9 Included Markdown</h2>
+
+<p>The following content comes from separate files. It participates in the same numbering, mini-TOC, and bibliography as this document. See section <ac:link ac:anchor="sec:included-section"><ac:link-body>1.9.1 (“Included section”)</ac:link-body></ac:link>.</p>
+
+<!--
+SPDX-FileCopyrightText: <text>Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com></text>
+SPDX-License-Identifier: MIT
+-->
+
+<ac:structured-macro ac:name="anchor" ac:schema-version="1"><ac:parameter ac:name="">sec:included-section</ac:parameter></ac:structured-macro><h3 id="sec:included-section">1.9.1 Included section</h3>
+
+<p>This paragraph was included from a reusable Markdown file.</p>
+
+<!--
+SPDX-FileCopyrightText: <text>Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com></text>
+SPDX-License-Identifier: MIT
+-->
+
+<p>Nested includes also contribute citations <cite>(Example 2026)</cite> and images. This fragment can refer back to section <ac:link ac:anchor="sec:overview"><ac:link-body>1 (“feature overview”)</ac:link-body></ac:link>.</p>
+
+<ac:structured-macro ac:name="anchor" ac:schema-version="1"><ac:parameter ac:name="">fig:included-demo</ac:parameter></ac:structured-macro><ac:structured-macro ac:name="align" ac:schema-version="1"><ac:parameter ac:name="align">center</ac:parameter><ac:rich-text-body><ac:structured-macro ac:name="panel">
+<ac:parameter ac:name="bgColor">#FFFFFF</ac:parameter>
+<ac:parameter ac:name="title">
+Figure 2: A figure from nested content
+</ac:parameter>
+<ac:rich-text-body>
+<figure>
+<ac:image ac:width="440"><ri:attachment ri:filename="build/img/demo-figure.png"/></ac:image>
+</figure>
+</ac:rich-text-body>
+</ac:structured-macro>
+</ac:rich-text-body>
+</ac:structured-macro>
+
+<!--
+SPDX-FileCopyrightText: <text>Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com></text>
+SPDX-License-Identifier: MIT
+-->
+
+<ac:structured-macro ac:name="anchor" ac:schema-version="1"><ac:parameter ac:name="">sec:shifted-include</ac:parameter></ac:structured-macro><h3 id="sec:shifted-include">1.9.2 A shifted heading</h3>
+
+<p>This level-one source heading becomes level three at its include site.</p>
 
 <ac:structured-macro ac:name="anchor" ac:schema-version="1"><ac:parameter ac:name="">index-header</ac:parameter></ac:structured-macro><h1 id="index-header" class="unnumbered">Index</h1>
 
@@ -226,7 +276,7 @@ E = mc^2
 <ac:structured-macro ac:name="anchor" ac:schema-version="1"><ac:parameter ac:name="">fig:standard-pandoc-excalidraw</ac:parameter></ac:structured-macro><ac:structured-macro ac:name="align" ac:schema-version="1"><ac:parameter ac:name="align">center</ac:parameter><ac:rich-text-body><ac:structured-macro ac:name="panel">
 <ac:parameter ac:name="bgColor">#FFFFFF</ac:parameter>
 <ac:parameter ac:name="title">
-Figure 2: An Excalidraw-style SVG fixture
+Figure 3: An Excalidraw-style SVG fixture
 </ac:parameter>
 <ac:rich-text-body>
 <figure>
@@ -242,7 +292,7 @@ Figure 2: An Excalidraw-style SVG fixture
 <ac:structured-macro ac:name="anchor" ac:schema-version="1"><ac:parameter ac:name="">fig:standard-pandoc-graphviz</ac:parameter></ac:structured-macro><ac:structured-macro ac:name="align" ac:schema-version="1"><ac:parameter ac:name="align">center</ac:parameter><ac:rich-text-body><ac:structured-macro ac:name="panel">
 <ac:parameter ac:name="bgColor">#FFFFFF</ac:parameter>
 <ac:parameter ac:name="title">
-Figure 3: A Graphviz DOT fixture rendered in the format needed by each output
+Figure 4: A Graphviz DOT fixture rendered in the format needed by each output
 </ac:parameter>
 <ac:rich-text-body>
 <figure>
@@ -260,6 +310,13 @@ Figure 3: A Graphviz DOT fixture rendered in the format needed by each output
   <ac:parameter ac:name="bgColor">#EFEFEF</ac:parameter>
   <ac:rich-text-body>
 <p>Doe, Jane. 2020. <span>“Demo Reference.”</span> <em>Demo Journal</em>.</p>
+  </ac:rich-text-body>
+</ac:structured-macro>
+
+<ac:structured-macro ac:name="anchor" ac:schema-version="1"><ac:parameter ac:name="">ref-included2026</ac:parameter></ac:structured-macro><ac:structured-macro ac:name="panel">
+  <ac:parameter ac:name="bgColor">#EFEFEF</ac:parameter>
+  <ac:rich-text-body>
+<p>Example, Alex. 2026. <span>“Reference from Included Content.”</span> <em>Demo Journal</em>.</p>
   </ac:rich-text-body>
 </ac:structured-macro>
 

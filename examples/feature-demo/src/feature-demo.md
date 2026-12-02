@@ -110,6 +110,20 @@ Github issue link when enabled: Github issue [1]{.issue}.
 Edit links appear as little pencil icons at the end of headers when
 `add_edit_to_headers.lua` is enabled.
 
+## Included Markdown {#sec:includes}
+
+The following content comes from separate files. It participates in the same
+numbering, mini-TOC, and bibliography as this document. See section
+[@sec:included-section].
+
+```{.include}
+parts/included-section.md
+```
+
+```{.include shift-heading-level-by=2}
+parts/shifted-section.md
+```
+
 ::: {#index}
 :::
 

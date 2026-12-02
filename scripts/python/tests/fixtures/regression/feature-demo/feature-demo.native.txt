@@ -456,6 +456,47 @@ Pandoc
               ( "#sec:github-links" , "" )
           , LineBreak
           ]
+      , Plain
+          [ Link
+              ( "" , [] , [] )
+              [ Str "1.9"
+              , Space
+              , Str "Included"
+              , Space
+              , Str "Markdown"
+              ]
+              ( "#sec:includes" , "" )
+          , LineBreak
+          ]
+      , Div
+          ( "" , [ "toc-list" ] , [] )
+          [ Plain
+              [ Link
+                  ( "" , [] , [] )
+                  [ Str "1.9.1"
+                  , Space
+                  , Str "Included"
+                  , Space
+                  , Str "section"
+                  ]
+                  ( "#sec:included-section" , "" )
+              , LineBreak
+              ]
+          , Plain
+              [ Link
+                  ( "" , [] , [] )
+                  [ Str "1.9.2"
+                  , Space
+                  , Str "A"
+                  , Space
+                  , Str "shifted"
+                  , Space
+                  , Str "heading"
+                  ]
+                  ( "#sec:shifted-include" , "" )
+              , LineBreak
+              ]
+          ]
       ]
   , Para
       [ Str "This"
@@ -1247,6 +1288,218 @@ Pandoc
       , Str "enabled."
       ]
   , Header
+      2
+      ( "sec:includes" , [] , [ ( "section-number" , "1.9" ) ] )
+      [ Str "Included" , Space , Str "Markdown" ]
+  , Para
+      [ Str "The"
+      , Space
+      , Str "following"
+      , Space
+      , Str "content"
+      , Space
+      , Str "comes"
+      , Space
+      , Str "from"
+      , Space
+      , Str "separate"
+      , Space
+      , Str "files."
+      , Space
+      , Str "It"
+      , Space
+      , Str "participates"
+      , Space
+      , Str "in"
+      , Space
+      , Str "the"
+      , Space
+      , Str "same"
+      , SoftBreak
+      , Str "numbering,"
+      , Space
+      , Str "mini-TOC,"
+      , Space
+      , Str "and"
+      , Space
+      , Str "bibliography"
+      , Space
+      , Str "as"
+      , Space
+      , Str "this"
+      , Space
+      , Str "document."
+      , Space
+      , Str "See"
+      , Space
+      , Str "section"
+      , SoftBreak
+      , Link
+          ( "" , [] , [] )
+          [ Str "1.9.1"
+          , Space
+          , Str "(\8220"
+          , Str "Included"
+          , Space
+          , Str "section"
+          , Str "\8221)"
+          ]
+          ( "#sec:included-section" , "" )
+      , Str "."
+      ]
+  , RawBlock
+      (Format "html")
+      "<!--\nSPDX-FileCopyrightText: <text>Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com></text>\nSPDX-License-Identifier: MIT\n-->"
+  , Header
+      3
+      ( "sec:included-section"
+      , []
+      , [ ( "section-number" , "1.9.1" ) ]
+      )
+      [ Str "Included" , Space , Str "section" ]
+  , Para
+      [ Str "This"
+      , Space
+      , Str "paragraph"
+      , Space
+      , Str "was"
+      , Space
+      , Str "included"
+      , Space
+      , Str "from"
+      , Space
+      , Str "a"
+      , Space
+      , Str "reusable"
+      , Space
+      , Str "Markdown"
+      , Space
+      , Str "file."
+      ]
+  , RawBlock
+      (Format "html")
+      "<!--\nSPDX-FileCopyrightText: <text>Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com></text>\nSPDX-License-Identifier: MIT\n-->"
+  , Para
+      [ Str "Nested"
+      , Space
+      , Str "includes"
+      , Space
+      , Str "also"
+      , Space
+      , Str "contribute"
+      , Space
+      , Str "citations"
+      , Space
+      , Cite
+          [ Citation
+              { citationId = "included2026"
+              , citationPrefix = []
+              , citationSuffix = []
+              , citationMode = NormalCitation
+              , citationNoteNum = 1
+              , citationHash = 0
+              }
+          ]
+          [ Str "(Example" , Space , Str "2026)" ]
+      , Space
+      , Str "and"
+      , Space
+      , Str "images."
+      , Space
+      , Str "This"
+      , SoftBreak
+      , Str "fragment"
+      , Space
+      , Str "can"
+      , Space
+      , Str "refer"
+      , Space
+      , Str "back"
+      , Space
+      , Str "to"
+      , Space
+      , Str "section"
+      , Space
+      , Link
+          ( "" , [] , [] )
+          [ Str "1"
+          , Space
+          , Str "(\8220"
+          , Str "feature"
+          , Space
+          , Str "overview"
+          , Str "\8221)"
+          ]
+          ( "#sec:overview" , "" )
+      , Str "."
+      ]
+  , Figure
+      ( "fig:included-demo" , [] , [ ( "count" , "2" ) ] )
+      (Caption
+         Nothing
+         [ Plain
+             [ Str "Figure 2: "
+             , Str "A"
+             , Space
+             , Str "figure"
+             , Space
+             , Str "from"
+             , Space
+             , Str "nested"
+             , Space
+             , Str "content"
+             ]
+         ])
+      [ Plain
+          [ Image
+              ( "" , [] , [] )
+              [ Str "A"
+              , Space
+              , Str "figure"
+              , Space
+              , Str "from"
+              , Space
+              , Str "nested"
+              , Space
+              , Str "content"
+              ]
+              ( "build/img/demo-figure" , "" )
+          ]
+      ]
+  , RawBlock
+      (Format "html")
+      "<!--\nSPDX-FileCopyrightText: <text>Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com></text>\nSPDX-License-Identifier: MIT\n-->"
+  , Header
+      3
+      ( "sec:shifted-include"
+      , []
+      , [ ( "section-number" , "1.9.2" ) ]
+      )
+      [ Str "A" , Space , Str "shifted" , Space , Str "heading" ]
+  , Para
+      [ Str "This"
+      , Space
+      , Str "level-one"
+      , Space
+      , Str "source"
+      , Space
+      , Str "heading"
+      , Space
+      , Str "becomes"
+      , Space
+      , Str "level"
+      , Space
+      , Str "three"
+      , Space
+      , Str "at"
+      , Space
+      , Str "its"
+      , Space
+      , Str "include"
+      , Space
+      , Str "site."
+      ]
+  , Header
       1 ( "index-header" , [ "unnumbered" ] , [] ) [ Str "Index" ]
   , Div
       ( "" , [ "index-entry-list" ] , [] )
@@ -1868,12 +2121,12 @@ Pandoc
   , Figure
       ( "fig:standard-pandoc-excalidraw"
       , []
-      , [ ( "count" , "2" ) ]
+      , [ ( "count" , "3" ) ]
       )
       (Caption
          Nothing
          [ Plain
-             [ Str "Figure 2: "
+             [ Str "Figure 3: "
              , Str "An"
              , Space
              , Str "Excalidraw-style"
@@ -1981,12 +2234,12 @@ Pandoc
   , Figure
       ( "fig:standard-pandoc-graphviz"
       , []
-      , [ ( "count" , "3" ) ]
+      , [ ( "count" , "4" ) ]
       )
       (Caption
          Nothing
          [ Plain
-             [ Str "Figure 3: "
+             [ Str "Figure 4: "
              , Str "A"
              , Space
              , Str "Graphviz"
@@ -2123,6 +2376,33 @@ Pandoc
                   , Str "Demo"
                   , Space
                   , Str "Reference"
+                  , Str "."
+                  , Str "\8221"
+                  ]
+              , Space
+              , Emph [ Str "Demo" , Space , Str "Journal" ]
+              , Str "."
+              ]
+          ]
+      , Div
+          ( "ref-included2026" , [ "csl-entry" ] , [] )
+          [ Para
+              [ Str "Example,"
+              , Space
+              , Str "Alex."
+              , Space
+              , Str "2026."
+              , Space
+              , Span
+                  ( "" , [] , [] )
+                  [ Str "\8220"
+                  , Str "Reference"
+                  , Space
+                  , Str "from"
+                  , Space
+                  , Str "Included"
+                  , Space
+                  , Str "Content"
                   , Str "."
                   , Str "\8221"
                   ]
