@@ -18,6 +18,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from markdown_includes import read_expanded_markdown
+
 
 SCHEMA = "pandoc_writing_tools.bib_refs.v1"
 
@@ -30,21 +32,14 @@ class CitationSelection:
     include_all: bool = False
 
 
-def read_pandoc_json(markdown_path: Path, markdown_format: str) -> object:
-    """Parse one Markdown file with Pandoc and return its decoded JSON tree.
-
-    `markdown_path` points to the source document. `markdown_format` is passed
-    to Pandoc's `--from` option. The function raises `CalledProcessError` if
-    Pandoc fails and returns the parsed JSON object on success.
-    """
-
-    result = subprocess.run(
-        ["pandoc", str(markdown_path), "--from", markdown_format, "-t", "json"],
-        check=True,
-        stdout=subprocess.PIPE,
-        text=True,
-    )
-    return json.loads(result.stdout)
+def read_pandoc_json(
+    markdown_path: Path, markdown_format: str, content_root: Path | None = None,
+) -> object:
+    """Parse Markdown with the same include expansion used by rendering."""
+    return read_expanded_markdown(
+        markdown_path, content_root or markdown_path.resolve().parent.parent,
+        markdown_format,
+    ).document
 
 
 def iter_citation_ids(pandoc_json: object) -> list[str]:
@@ -205,7 +200,7 @@ def generate_fingerprint(
     touched.
     """
 
-    pandoc_json = read_pandoc_json(document_path, markdown_format)
+    pandoc_json = read_pandoc_json(document_path, markdown_format, content_root)
     selection = select_citations(iter_citation_ids(pandoc_json))
     entries_by_id = read_bibliography_entries(bib_files)
     fingerprint = build_fingerprint(

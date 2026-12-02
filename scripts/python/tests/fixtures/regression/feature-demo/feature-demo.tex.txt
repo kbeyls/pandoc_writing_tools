@@ -202,6 +202,16 @@ under the ``Overview'' section:
 \hyperref[sec:github-links]{1.8 Linking to github issues and edit links
 }
 
+\hyperref[sec:includes]{1.9 Included Markdown }
+
+\begin{adjustwidth}{2em}{0pt}
+
+\hyperref[sec:included-section]{1.9.1 Included section}
+
+\hyperref[sec:shifted-include]{1.9.2 A shifted heading}
+
+\end{adjustwidth}
+
 This section's mini-TOC includes the H4 heading below:
 
 \hyperref[sec:skipped-heading-level]{1.2.0.1 Skipped heading level}
@@ -302,6 +312,32 @@ Github issue link when enabled: Github issue {1}.
 Edit links appear as little pencil icons at the end of headers when
 \texttt{add\_edit\_to\_headers.lua} is enabled.
 
+\subsection{\texorpdfstring{Included Markdown{
+\href{mailto:docs@example.com?subject=\%5BFeedback\%5D\%20pandoc\_writing\_tools\%20Feature\%20Demo\%20v<VER>\%20-\%20Section\%3A\%20Included\%20Markdown\&body=Hi\%2C\%0D\%0A\%0D\%0AI\%20have\%20some\%20feedback\%20regarding\%20the\%20section\%20\%27Included\%20Markdown\%27\%20in\%20\%27pandoc\_writing\_tools\%20Feature\%20Demo\%27\%20v<VER>.\%0D\%0A\%0D\%0A}{\scriptsize\texttt{[Give Feedback]}}}}{Included Markdown }}\label{sec:includes}
+
+The following content comes from separate files. It participates in the
+same numbering, mini-TOC, and bibliography as this document. See section
+\hyperref[sec:included-section]{1.9.1 (``Included section'')}.
+
+\subsubsection{Included section}\label{sec:included-section}
+
+This paragraph was included from a reusable Markdown file.
+
+Nested includes also contribute citations (Example 2026) and images.
+This fragment can refer back to section \hyperref[sec:overview]{1
+(``feature overview'')}.
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio]{build/img/demo-figure.pdf}}
+\caption{Figure 2: A figure from nested
+content}\label{fig:included-demo}
+\end{figure}
+
+\subsubsection{A shifted heading}\label{sec:shifted-include}
+
+This level-one source heading becomes level three at its include site.
+
 \printindex
 
 \section{\texorpdfstring{Standard Pandoc Regression Coverage{
@@ -378,7 +414,7 @@ recognize and edit it.
 \begin{figure}
 \centering
 \pandocbounded{\includegraphics[keepaspectratio]{build/img/demo-excalidraw.pdf}}
-\caption{Figure 2: An Excalidraw-style SVG
+\caption{Figure 3: An Excalidraw-style SVG
 fixture}\label{fig:standard-pandoc-excalidraw}
 \end{figure}
 
@@ -390,7 +426,7 @@ Word, and PowerPoint.
 \begin{figure}
 \centering
 \pandocbounded{\includegraphics[keepaspectratio]{build/img/demo-graphviz.pdf}}
-\caption{Figure 3: A Graphviz DOT fixture rendered in the format needed
+\caption{Figure 4: A Graphviz DOT fixture rendered in the format needed
 by each output}\label{fig:standard-pandoc-graphviz}
 \end{figure}
 
@@ -402,6 +438,10 @@ diagram. Other output formats retain their own sizing behavior.
 \begin{CSLReferences}{1}{0}
 \bibitem[\citeproctext]{ref-doe2020}
 Doe, Jane. 2020. {``Demo Reference.''} \emph{Demo Journal}.
+
+\bibitem[\citeproctext]{ref-included2026}
+Example, Alex. 2026. {``Reference from Included Content.''} \emph{Demo
+Journal}.
 
 \end{CSLReferences}
 

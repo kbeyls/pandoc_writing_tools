@@ -183,6 +183,63 @@ All of these features are present in
 `examples/feature-demo/src/feature-demo.md`, which you can refer to for a
 complete demo of the syntax.
 
+### Including Markdown files (include-files.lua)
+
+Use an `include` code block to insert another file's content:
+
+````markdown
+```{.include}
+parts/background.md
+parts/results.md
+```
+````
+
+Each line names a local file relative to the file containing the directive.
+Nested includes use the nested file's directory. Blank lines and lines starting
+with `//` after whitespace are ignored; filenames may contain spaces. Put
+fragments in a subdirectory such as `src/parts/` so Make does not treat them as
+standalone documents. The same fragment may be included more than once.
+
+To shift all headings in a fragment, add `shift-heading-level-by=1` to the code
+block's attributes. A level-one heading then becomes level two. Nested shifts
+accumulate. With root metadata `include-auto: true`, a directive without an
+explicit shift uses the preceding heading level in its containing file (zero
+before any heading). A child's headings do not change its parent's context.
+Invalid shifts, levels outside 1–6, missing files, and recursive chains fail the
+build with the include chain. A depth limit of 64 also bounds path-alias loops.
+
+Fragments use the build's `markdown-example_lists` reader. A block may specify
+`format=rst` or another text-based Pandoc reader; nested blocks without a format
+use the normal Markdown default. Fragment metadata is discarded, so bibliography
+settings belong in the root document. Citations, section references, numbering,
+and TOCs work across fragments. Reference-link and footnote definitions stay
+within their own parsed file, and duplicate heading IDs are not renamed.
+
+Local links and images in fragments are relative to the fragment. URI targets
+and links such as `#section` are preserved. For generated images, `src/img/...`
+and `build/img/...` explicitly refer to the content repository's image trees.
+A relative image path resolving into `src/img/` is also mapped to `build/img/`;
+omit the extension to get the normal format-specific SVG/PDF/PNG conversion.
+Other fragment-local images are used directly. Root-document image conventions
+remain the same.
+
+All publication outputs and `.transformed.native` expand includes before other
+filters; raw `.native` retains the original directive. HTML edit buttons remain
+accurate for main-file headings and are omitted for fragment headings. Document
+`VERSION` and `LAST_UPDATED` still describe the main file's Git history.
+
+Normal Make builds enable inclusion automatically. Direct Pandoc invocations
+can use `--lua-filter /path/to/pandoc_writing_tools/theme/include-files.lua`
+and `-M pwt-content-root=/path/to/content-repository`. Includes require exactly
+one named input file; stdin and multiple input files are unsupported when they
+contain include directives.
+
+The filter is a locally maintained, pinned copy of
+[pandoc-ext/include-files](https://github.com/pandoc-ext/include-files).
+Builds need no download or additional submodule. See
+[`vendor/include-files/UPSTREAM.md`](vendor/include-files/UPSTREAM.md) for its
+license, provenance, local changes, and update procedure.
+
 ### Figures, examples, definitions, and section references (fignos.lua)
 
 This script provides the ability to create numbered figures, examples and
@@ -424,6 +481,14 @@ Notes:
 The shared Makefile automatically derives per-document dependencies for inputs
 that are often shared across many documents. Authors can add image references
 and citations in Markdown without manually updating Makefile prerequisites.
+
+`scripts/python/generate_include_deps.py` records transitive Markdown includes
+in `build/.include-deps.mk`. Editing a fragment rebuilds its consumers. The image
+and bibliography scanners use the same Lua expansion as rendering, so nested
+images and citations participate in dependency tracking too. A small root-file
+inventory detects added and removed documents; unchanged builds do not rerun
+Pandoc or the full dependency scanners. A pure `make clean` skips scanning,
+even when an include is broken.
 
 `scripts/python/generate_image_deps.py` parses the Markdown documents with
 Pandoc JSON and writes `build/.image-deps.mk`. That generated Make include

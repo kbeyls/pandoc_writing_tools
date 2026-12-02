@@ -9,6 +9,19 @@ endif
 ifeq ($(strip $(CONTENT_ROOT)),)
 $(error CONTENT_ROOT is empty; set it to the content repo root before including this Makefile)
 endif
+
+# Generated makefiles are normally remade before any requested goals. For
+# combined clean/build goals that would scan files only to delete the results,
+# then leave Make's cached prerequisite state out of sync with the filesystem.
+# Run two fresh Make invocations, in order, even when the caller uses -j.
+ifneq ($(and $(filter clean,$(MAKECMDGOALS)),$(filter-out clean,$(MAKECMDGOALS))),)
+.PHONY: pwt-clean-and-build $(MAKECMDGOALS)
+$(MAKECMDGOALS): pwt-clean-and-build
+pwt-clean-and-build:
+	$(MAKE) -f $(firstword $(MAKEFILE_LIST)) clean
+	$(MAKE) -f $(firstword $(MAKEFILE_LIST)) $(filter-out clean,$(MAKECMDGOALS))
+else
+
 find_git_root = $(shell \
   dir="$(abspath $(1))"; \
   while [ -n "$$dir" ] && [ "$$dir" != "/" ]; do \
@@ -68,6 +81,13 @@ EMAILPANDOCFLAGS = \
 
 PYTHON_RUNNER = $(shell command -v uv >/dev/null 2>&1 && echo "uv run --project $(TOOLS_ROOT)" || echo "python3")
 
+INCLUDE_FILTERS = --lua-filter $(TOOLS_ROOT)/theme/include-files.lua \
+          -M pwt-content-root="$(CONTENT_ROOT)" \
+          -M pwt-include-format=markdown-example_lists
+INCLUDE_DEPS = $(TOOLS_ROOT)/theme/include-files.lua \
+          $(TOOLS_ROOT)/vendor/include-files/include-files.lua
+INCLUDE_SCAN_DEPS = $(INCLUDE_DEPS) $(TOOLS_ROOT)/scripts/python/markdown_includes.py
+
 COMMONFILTERS = \
           --lua-filter $(TOOLS_ROOT)/theme/fignos.lua \
           --lua-filter $(TOOLS_ROOT)/theme/index.lua \
@@ -86,7 +106,7 @@ HTML_EXTRA_DEPS += $(TOOLS_ROOT)/theme/html/markup_issue.lua
 endif
 
 ifeq ($(strip $(HTML_EDIT_LINKS)),1)
-HTML_EXTRA_FILTERS += --lua-filter $(TOOLS_ROOT)/theme/html/add_edit_to_headers.lua
+HTML_EXTRA_FILTERS += -M pwt-include-mark-headers=true --lua-filter $(TOOLS_ROOT)/theme/html/add_edit_to_headers.lua
 HTML_EXTRA_DEPS += $(TOOLS_ROOT)/theme/html/add_edit_to_headers.lua
 endif
 
@@ -111,6 +131,13 @@ GITHASHCHECKS = $(patsubst %,$(BUILD_DIR)/.githash-%.checked,$(DOCS))
 EMLHTMLTARGETS = $(patsubst %,$(BUILD_DIR)/%.email.html,$(DOCS))
 EMLTARGETS = $(patsubst %,$(BUILD_DIR)/%.eml,$(DOCS))
 IMAGE_DEPS_MK := $(BUILD_DIR)/.image-deps.mk
+INCLUDE_DEPS_MK := $(BUILD_DIR)/.include-deps.mk
+INCLUDE_DEPS_CHECKED := $(BUILD_DIR)/.include-deps.checked
+INCLUDE_INVENTORY := $(BUILD_DIR)/include-deps/documents.json
+INCLUDE_SCANNER := $(TOOLS_ROOT)/scripts/python/generate_include_deps.py
+INCLUDE_GRAPH_DEPS := $(INCLUDE_SCANNER) $(INCLUDE_SCAN_DEPS) \
+          $(TOOLS_ROOT)/scripts/python/generate_image_deps.py \
+          $(TOOLS_ROOT)/scripts/python/generate_bib_deps.py
 BUILD_BIB_DEPS_DIR := $(BUILD_DIR)/bib-deps
 # Bibliography dependency tracking uses two per-document files with different
 # mtime contracts. The JSON fingerprint changes only when the document's
@@ -134,7 +161,7 @@ BIB_FILE_ARGS = $(foreach bib,$(BIB_DEPS),--bib-file $(bib))
 # rebuilt and no-change builds can still inspect the preserved files.
 .PRECIOUS: $(VERSIONSTAMPS) $(GITHASHSTAMPS) $(VERSIONCHECKS) \
 	$(GITHASHCHECKS) $(BIB_REF_TARGETS) $(BIB_CHECK_TARGETS) \
-	$(EMLHTMLTARGETS)
+	$(EMLHTMLTARGETS) $(INCLUDE_DEPS_MK) $(INCLUDE_DEPS_CHECKED) $(INCLUDE_INVENTORY)
 all: pdf html native downloads xhtml tex docx pptx eml
 pdf: $(PDFTARGETS)
 html: $(HTMLTARGETS) $(BUILD_DIR)/default.css
@@ -147,15 +174,23 @@ pptx: $(PPTXTARGETS)
 eml: $(EMLTARGETS)
 
 # A pure `make clean` must not remake generated dependency files before
-# removing build artifacts. Combined goals such as `make clean all` still
-# include image dependencies so the build goal has an accurate graph.
+# removing build artifacts. Combined clean/build goals are handled above by
+# separate invocations, so the build receives a fresh dependency graph.
 ifneq ($(MAKECMDGOALS),clean)
--include $(IMAGE_DEPS_MK)
+# Check only filenames at startup; a no-change build must not invoke Pandoc.
+ifeq ($(MAKE_RESTARTS),)
+INCLUDE_INVENTORY_OK := $(shell $(PYTHON_RUNNER) $(INCLUDE_SCANNER) --content-root "$(CONTENT_ROOT)" --inventory-only && echo ok)
+ifneq ($(strip $(INCLUDE_INVENTORY_OK)),ok)
+$(error Could not update Markdown document inventory)
+endif
+endif
+include $(INCLUDE_DEPS_MK) $(INCLUDE_DEPS_CHECKED)
+include $(IMAGE_DEPS_MK)
 # Empty refs.checked files are included as generated makefiles so Make updates
 # bibliography fingerprints before it decides whether document outputs are
 # stale. The files intentionally contain no rules; their mtimes only record
 # that generate_bib_deps.py has checked the current Markdown and .bib inputs.
--include $(BIB_CHECK_TARGETS)
+include $(BIB_CHECK_TARGETS)
 # Metadata checked files follow the same pattern. They are empty generated
 # makefiles that update the content stamps before Make compares document
 # outputs against VERSION and LAST_UPDATED metadata files.
@@ -234,7 +269,7 @@ bldimages := $(bldsvgimages) $(bldpngpngimages) $(bldsvgpngimages) $(bldpdfimage
 	$(blddotmapimages) $(blddotdrawioimages) \
 	$(bldjpgjpgimages) $(bldjpegjpegimages)
 .PRECIOUS: $(blddotsvgimages) $(blddotpngimages) $(blddotmapimages)
-commonfilters := $(TOOLS_ROOT)/theme/fignos.lua $(TOOLS_ROOT)/theme/index.lua $(TOOLS_ROOT)/theme/toc.lua
+commonfilters := $(INCLUDE_DEPS) $(TOOLS_ROOT)/theme/fignos.lua $(TOOLS_ROOT)/theme/index.lua $(TOOLS_ROOT)/theme/toc.lua
 
 
 clean:
@@ -246,14 +281,27 @@ $(BUILD_DIR):
 $(BUILD_BIB_DEPS_DIR): | $(BUILD_DIR)
 	mkdir -p $(BUILD_BIB_DEPS_DIR)
 
-$(IMAGE_DEPS_MK): $(wildcard $(SRC_DIR)/*.md) $(TOOLS_ROOT)/scripts/python/generate_image_deps.py $(TOOLS_ROOT)/Makefile | $(BUILD_DIR)
+$(INCLUDE_INVENTORY): | $(BUILD_DIR)
+	$(PYTHON_RUNNER) $(INCLUDE_SCANNER) --content-root "$(CONTENT_ROOT)" --inventory-only
+
+$(INCLUDE_DEPS_CHECKED): $(wildcard $(SRC_DIR)/*.md) $(INCLUDE_INVENTORY) $(INCLUDE_GRAPH_DEPS) $(TOOLS_ROOT)/Makefile | $(BUILD_DIR)
+	$(PYTHON_RUNNER) $(INCLUDE_SCANNER) --content-root "$(CONTENT_ROOT)" --output $(INCLUDE_DEPS_MK)
+	touch $@
+
+$(INCLUDE_DEPS_MK): | $(INCLUDE_DEPS_CHECKED)
+	@if [ ! -f $@ ]; then \
+	  $(PYTHON_RUNNER) $(INCLUDE_SCANNER) --content-root "$(CONTENT_ROOT)" --output $@ && touch $(INCLUDE_DEPS_CHECKED); \
+	fi
+	@test -f $@
+
+$(IMAGE_DEPS_MK): $(INCLUDE_INVENTORY) $(INCLUDE_SCAN_DEPS) $(wildcard $(SRC_DIR)/*.md) $(TOOLS_ROOT)/scripts/python/generate_image_deps.py $(TOOLS_ROOT)/Makefile | $(BUILD_DIR)
 	$(PYTHON_RUNNER) $(TOOLS_ROOT)/scripts/python/generate_image_deps.py --content-root $(CONTENT_ROOT) --output $@
 
 # Updating the stamp runs the scanner and validates the fingerprint against
 # current inputs. The scanner itself preserves refs.json's mtime when the
 # selected bibliography data is unchanged; touch the stamp only after that
 # successful check completes.
-$(BUILD_BIB_DEPS_DIR)/%.refs.checked: $(SRC_DIR)/%.md $(BIB_DEPS) $(TOOLS_ROOT)/scripts/python/generate_bib_deps.py $(TOOLS_ROOT)/Makefile | $(BUILD_BIB_DEPS_DIR)
+$(BUILD_BIB_DEPS_DIR)/%.refs.checked: $(SRC_DIR)/%.md $(INCLUDE_SCAN_DEPS) $(BIB_DEPS) $(TOOLS_ROOT)/scripts/python/generate_bib_deps.py $(TOOLS_ROOT)/Makefile | $(BUILD_BIB_DEPS_DIR)
 	$(PYTHON_RUNNER) $(TOOLS_ROOT)/scripts/python/generate_bib_deps.py --content-root $(CONTENT_ROOT) --document $< --output $(BUILD_BIB_DEPS_DIR)/$*.refs.json $(BIB_FILE_ARGS)
 	touch $@
 
@@ -285,6 +333,7 @@ $(BUILD_DIR)/%.html: $(SRC_DIR)/%.md $(BUILD_BIB_DEPS_DIR)/%.refs.json $(TOOLS_R
 				 $(BUILD_DIR)/default.css $(BUILD_DIR)/.version-%.stamp | $(BUILD_DIR) $(BIB_CHECKED_PATTERN)
 	mkdir -p $(dir $@)
 	pandoc $< -t html \
+		$(INCLUDE_FILTERS) \
 		--template $(TOOLS_ROOT)/theme/html/pandoc_template.html \
 		--lua-filter $(TOOLS_ROOT)/theme/html/clickable_headers.lua \
 		--lua-filter $(TOOLS_ROOT)/theme/markup_todo.lua \
@@ -303,6 +352,7 @@ $(BUILD_DIR)/%.email.html: $(SRC_DIR)/%.md $(BUILD_BIB_DEPS_DIR)/%.refs.json $(T
 				 $(BUILD_DIR)/default.css $(BUILD_DIR)/.version-%.stamp | $(BUILD_DIR) $(BIB_CHECKED_PATTERN)
 	mkdir -p $(dir $@)
 	pandoc $< -t html \
+		$(INCLUDE_FILTERS) \
 		--template $(TOOLS_ROOT)/theme/html/pandoc_template.html \
 		--lua-filter $(TOOLS_ROOT)/theme/html/clickable_headers.lua \
 		--lua-filter $(TOOLS_ROOT)/theme/markup_todo.lua \
@@ -319,7 +369,7 @@ $(BUILD_DIR)/%.native: $(SRC_DIR)/%.md $(BUILD_BIB_DEPS_DIR)/%.refs.json $(TOOLS
 $(BUILD_DIR)/%.transformed.native: $(SRC_DIR)/%.md $(BUILD_BIB_DEPS_DIR)/%.refs.json $(TOOLS_ROOT)/Makefile \
 				 $(commonfilters) $(BUILD_DIR)/.version-%.stamp | $(BUILD_DIR) $(BIB_CHECKED_PATTERN)
 	mkdir -p $(dir $@)
-	pandoc $< -t native -o $@ $(PANDOCFLAGS) $(COMMONFILTERS)
+	pandoc $< -t native -o $@ $(PANDOCFLAGS) $(INCLUDE_FILTERS) $(COMMONFILTERS)
 
 $(BUILD_DIR)/%.tex: $(SRC_DIR)/%.md $(BUILD_BIB_DEPS_DIR)/%.refs.json $(TOOLS_ROOT)/Makefile $(TOOLS_ROOT)/theme/tex/pandoc_template.tex \
 				$(TOOLS_ROOT)/theme/markup_todo.lua \
@@ -327,6 +377,7 @@ $(BUILD_DIR)/%.tex: $(SRC_DIR)/%.md $(BUILD_BIB_DEPS_DIR)/%.refs.json $(TOOLS_RO
 				$(BUILD_DIR)/.version-%.stamp | $(BUILD_DIR) $(BIB_CHECKED_PATTERN)
 	mkdir -p $(dir $@)
 	pandoc $< -t latex \
+		$(INCLUDE_FILTERS) \
 		--template $(TOOLS_ROOT)/theme/tex/pandoc_template.tex \
 		--default-image-extension=pdf \
 		--lua-filter $(TOOLS_ROOT)/theme/markup_todo.lua \
@@ -340,6 +391,7 @@ $(BUILD_DIR)/%.xhtml: $(SRC_DIR)/%.md $(BUILD_BIB_DEPS_DIR)/%.refs.json $(TOOLS_
 				$(TOOLS_ROOT)/theme/confluence.lua $(BUILD_DIR)/.version-%.stamp | $(BUILD_DIR) $(BIB_CHECKED_PATTERN)
 	mkdir -p $(dir $@)
 	pandoc $< -t $(TOOLS_ROOT)/theme/confluence.lua \
+		$(INCLUDE_FILTERS) \
 	    --default-image-extension=png \
 		-o $@ $(PANDOCFLAGS) $(COMMONFILTERS)
 
@@ -349,6 +401,7 @@ $(BUILD_DIR)/%.docx: $(SRC_DIR)/%.md $(BUILD_BIB_DEPS_DIR)/%.refs.json $(TOOLS_R
 				$(TOOLS_ROOT)/theme/confluence.lua $(BUILD_DIR)/.version-%.stamp | $(BUILD_DIR) $(BIB_CHECKED_PATTERN)
 	mkdir -p $(dir $@)
 	pandoc $< -t docx \
+		$(INCLUDE_FILTERS) \
 	    --default-image-extension=png \
 		-o $@ $(PANDOCFLAGS) $(COMMONFILTERS)
 
@@ -358,6 +411,7 @@ $(BUILD_DIR)/%.pptx: $(SRC_DIR)/%.md $(BUILD_BIB_DEPS_DIR)/%.refs.json $(TOOLS_R
 				$(BUILD_DIR)/.version-%.stamp | $(BUILD_DIR) $(BIB_CHECKED_PATTERN)
 	mkdir -p $(dir $@)
 	pandoc $< -t pptx \
+		$(INCLUDE_FILTERS) \
 	    --default-image-extension=png \
 		-o $@ $(PANDOCFLAGS) $(COMMONFILTERS)
 
@@ -439,3 +493,5 @@ $(BUILD_DIR)/.githash-%.stamp: | $(BUILD_DIR)/.githash-%.checked
 	  touch $(BUILD_DIR)/.githash-$*.checked; \
 	fi
 	@test -f $@
+
+endif # combined clean/build goals

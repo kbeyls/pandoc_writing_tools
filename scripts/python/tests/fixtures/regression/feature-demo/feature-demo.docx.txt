@@ -26,6 +26,12 @@ The table of contents is generated from the section headers. The toc-list-top-le
 
 1.8 Linking to github issues and edit links
 
+1.9 Included Markdown
+
+1.9.1 Included section
+
+1.9.2 A shifted heading
+
 This section’s mini-TOC includes the H4 heading below:
 1.2.0.1 Skipped heading level
 
@@ -51,6 +57,15 @@ Block TODO content.
 1.8	Linking to github issues and edit links
 Github issue link when enabled: Github issue 1.
 Edit links appear as little pencil icons at the end of headers when add_edit_to_headers.lua is enabled.
+1.9	Included Markdown
+The following content comes from separate files. It participates in the same numbering, mini-TOC, and bibliography as this document. See section 1.9.1 (“Included section”).
+1.9.1	Included section
+This paragraph was included from a reusable Markdown file.
+Nested includes also contribute citations (Example 2026) and images. This fragment can refer back to section 1 (“feature overview”).
+
+Figure 2: A figure from nested content
+1.9.2	A shifted heading
+This level-one source heading becomes level three at its include site.
 Index
 alpha  1.5
 
@@ -85,9 +100,10 @@ The display math below exercises Pandoc’s standard display math support.
 2.3	Images
 The image below uses Pandoc’s standard image syntax with an extensionless logical build target. Its source file on disk keeps an .excalidraw.svg extension so Excalidraw-aware tools can still recognize and edit it.
 
-Figure 2: An Excalidraw-style SVG fixture
+Figure 3: An Excalidraw-style SVG fixture
 The next image uses the same extensionless Markdown convention, but its source is a Graphviz DOT file. Make renders the logical image as SVG for HTML, PDF for LaTeX, and PNG for output formats such as Confluence, Word, and PowerPoint.
 
-Figure 3: A Graphviz DOT fixture rendered in the format needed by each output
+Figure 4: A Graphviz DOT fixture rendered in the format needed by each output
 The Graphviz figure intentionally renders at a wide 880-pixel width on Confluence, including when it is published as an interactive draw.io diagram. Other output formats retain their own sizing behavior.
 Doe, Jane. 2020. “Demo Reference.” Demo Journal.
+Example, Alex. 2026. “Reference from Included Content.” Demo Journal.
