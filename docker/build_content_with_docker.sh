@@ -17,7 +17,8 @@ set -eu
 usage() {
   cat >&2 <<'EOF'
 Usage: build_content_with_docker.sh --content-root PATH \
-       [--base-dockerfile PATH] -- [MAKE_ARGUMENTS...]
+       [--base-dockerfile PATH] \
+       [--read-only-mount HOST_DIR CONTAINER_DIR]... -- [MAKE_ARGUMENTS...]
 EOF
 }
 
@@ -28,6 +29,7 @@ fail() {
 
 content_root=""
 base_dockerfile=""
+read_only_mount_requests=""
 found_separator=0
 
 while [ "$#" -gt 0 ]; do
@@ -41,6 +43,21 @@ while [ "$#" -gt 0 ]; do
       [ "$#" -ge 2 ] || fail "--base-dockerfile requires a path"
       base_dockerfile=$2
       shift 2
+      ;;
+    --read-only-mount)
+      [ "$#" -ge 3 ] || fail "--read-only-mount requires HOST_DIR and CONTAINER_DIR"
+      [ -n "$2" ] && [ -n "$3" ] || fail "read-only mount paths must not be empty"
+      # Requests are stored as lines until content_root is known. Docker's
+      # --mount value is comma-delimited; reject ambiguous path values early.
+      case "$2$3" in
+        *','*|*'"'*) fail "read-only mount paths cannot contain commas or double quotes" ;;
+        *'
+'*) fail "read-only mount paths cannot contain newlines" ;;
+      esac
+      read_only_mount_requests="${read_only_mount_requests}$2
+$3
+"
+      shift 3
       ;;
     --)
       found_separator=1
@@ -65,6 +82,35 @@ done
 [ -n "${content_root}" ] || fail "--content-root is required"
 [ -d "${content_root}" ] || fail "content root is not a directory: ${content_root}"
 content_root=$(cd "${content_root}" && pwd)
+
+# Resolve relative host paths against the content root, independently of option
+# order or the caller's working directory. Validate before any image builds.
+read_only_mounts=""
+while IFS= read -r mount_source && IFS= read -r mount_target; do
+  case "$mount_source" in
+    /*) ;;
+    *) mount_source="${content_root}/${mount_source}" ;;
+  esac
+  [ -d "$mount_source" ] || fail "read-only mount source is not a directory: $mount_source"
+  mount_source=$(cd "$mount_source" && pwd -P)
+  case "$mount_source" in
+    *','*|*'"'*|*'
+'*) fail "resolved read-only mount source contains unsupported commas, quotes or newlines" ;;
+  esac
+  case "$mount_target" in
+    /|/src|/src/*) fail "read-only mount destination overlaps the content mount: $mount_target" ;;
+    /*) ;;
+    *) fail "read-only mount destination must be absolute: $mount_target" ;;
+  esac
+  case "$mount_target/" in
+    *'/./'*|*'/../'*|*'//'*) fail "read-only mount destination must be normalized: $mount_target" ;;
+  esac
+  # Prepend here and again when constructing argv below to retain option order.
+  read_only_mounts="type=bind,source=${mount_source},target=${mount_target},readonly
+${read_only_mounts}"
+done <<EOF
+${read_only_mount_requests}
+EOF
 
 if [ -n "${base_dockerfile}" ]; then
   case "${base_dockerfile}" in
@@ -148,7 +194,17 @@ if [ -f "${pyproject}" ]; then
 fi
 
 echo "Running Docker image: ${runtime_image}"
+set -- "${runtime_image}" "$@"
+# A here-document keeps this loop in the current shell. Quoted positional
+# parameters preserve spaces and metacharacters without eval or word splitting.
+while IFS= read -r mount; do
+  if [ -n "$mount" ]; then
+    set -- --mount "$mount" "$@"
+  fi
+done <<EOF
+${read_only_mounts}
+EOF
 docker run --rm --user="${uid}:${gid}" \
   --env HOME=/tmp \
   --mount type=bind,source="${content_root}",target=/src \
-  "${runtime_image}" "$@"
+  "$@"

@@ -297,9 +297,11 @@ def make_variable_path(path: Path, content_root: Path, build_dir: Path) -> str:
     Paths below the build image directory become `$(BUILD_IMG_DIR)/...`; paths
     below the build, source, or content root use the corresponding Make
     variable. Paths outside those roots fall back to an escaped filesystem path.
+    Preserve symlink components: their content-relative names work on both the
+    host and Docker, while their resolved external targets may differ.
     """
 
-    path = path.resolve()
+    path = Path(os.path.abspath(path))
     content_root = content_root.resolve()
     build_dir = build_dir.resolve()
     build_img_dir = build_dir / "img"

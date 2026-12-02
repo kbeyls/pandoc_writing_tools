@@ -3,6 +3,7 @@
 
 import json
 import time
+from dataclasses import replace
 
 import pytest
 
@@ -152,4 +153,75 @@ def test_clean_skips_broken_includes_and_combined_clean_rebuilds(include_runner)
     make(r, "html")
     make(r, "clean", "html")
     assert "Restored." in (r.content / "build/a.html").read_text()
+    assert_no_work(make(r, "html"))
+
+
+def test_external_directory_symlinks_track_files_and_images(include_runner):
+    original = include_runner
+    content = original.content / "content"
+    shared = original.content / "shared"
+    content.mkdir()
+    shared.mkdir()
+    r = replace(
+        original, content=content,
+        content_path="/workspace/content" if original.docker_image else str(content),
+        read_only_mounts=((shared, "/workspace/shared"),),
+    )
+    external = replace(
+        original, content=shared,
+        content_path="/workspace/shared" if original.docker_image else str(shared),
+    )
+    prepare(r)
+    (content / "src/parts/shared").symlink_to("../../../shared", target_is_directory=True)
+    r.write("src/parts/a.md", directive("shared/chapter.md"))
+    external.write("chapter.md", "# Shared\n\n" + directive("nested/child.md"))
+    child = "External first. [@alpha]\n\n[Evidence](../evidence.json)\n\n![Image](../assets/picture.svg)\n"
+    external.write("nested/child.md", child)
+    external.write("evidence.json", '{}\n')
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="red"/></svg>'
+    external.write("assets/picture.svg", svg)
+
+    if r.docker_image:
+        missing_mount = make(replace(r, read_only_mounts=()), "html", check=False)
+        assert missing_mount.returncode != 0
+        assert "include chain: src/a.md -> src/parts/a.md -> src/parts/shared/chapter.md" in missing_mount.stderr
+        write_attempt = r.run([
+            "python3", "-c",
+            "from pathlib import Path; Path('/workspace/shared/evidence.json').write_text('changed')",
+        ], cwd=r.content_path, check=False)
+        assert write_attempt.returncode != 0
+        assert "Read-only file system" in write_attempt.stderr
+        assert (shared / "evidence.json").read_text() == '{}\n'
+
+    make(r, "html")
+    html = (content / "build/a.html").read_text()
+    assert "External first." in html
+    assert 'href="src/parts/shared/evidence.json"' in html
+    assert 'src="data:image/svg+xml' in html
+    graph = (content / "build/.include-deps.mk").read_text()
+    images = (content / "build/.image-deps.mk").read_text()
+    assert "$(SRC_DIR)/parts/shared/chapter.md" in graph
+    assert "$(SRC_DIR)/parts/shared/nested/child.md" in graph
+    assert "$(SRC_DIR)/parts/shared/assets/picture.svg" in images
+    for generated in (graph, images):
+        assert str(shared) not in generated
+        assert "/workspace/shared" not in generated
+    fingerprint = json.loads((content / "build/bib-deps/a.refs.json").read_text())
+    assert fingerprint["selected_entry_ids"] == ["alpha"]
+    assert_no_work(make(r, "html"))
+
+    before = output_times(r)
+    change(external, "nested/child.md", child.replace("first", "second"))
+    make(r, "html")
+    after_text = output_times(r)
+    assert after_text["a.html"] > before["a.html"]
+    assert after_text["b.html"] == before["b.html"]
+    assert "External second." in (content / "build/a.html").read_text()
+    assert_no_work(make(r, "html"))
+
+    change(external, "assets/picture.svg", svg.replace("red", "blue"))
+    make(r, "html")
+    after_image = output_times(r)
+    assert after_image["a.html"] > after_text["a.html"]
+    assert after_image["b.html"] == after_text["b.html"]
     assert_no_work(make(r, "html"))
