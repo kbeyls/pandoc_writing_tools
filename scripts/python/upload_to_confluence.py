@@ -467,7 +467,9 @@ def reattach_comments(confluence, content, page_id):
                 assert commented_text is not None and commented_text != ""
                 positions = [m.start() for m in re.finditer(re.escape(commented_text), stripped_existing_content)]
                 total = len(positions)
-                assert total > 1
+                # The marker's text is present in the original page, but it may
+                # have been unique before the new content introduced repeats.
+                assert total >= 1
                 for idx, pos in enumerate(positions):
                     if pos == stripped_pos:
                         return idx, total
@@ -497,7 +499,7 @@ def reattach_comments(confluence, content, page_id):
                 comment2insertion_info[comment_id] = (
                     False,
                     stripped_pos,
-                    commented_text,
+                    "[comment]",
                 )
                 print(
                     f"Multiple occurrences of '{commented_text}', but different count ({count_in_existing} vs {len(occurrences)}), using rough position."

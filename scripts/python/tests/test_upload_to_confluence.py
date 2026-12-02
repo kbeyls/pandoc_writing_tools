@@ -333,6 +333,43 @@ def test_reattach_comments_multiplesame_exact(monkeypatch):
     res = upload_to_confluence.reattach_comments(None, new_content, "pid")
     assert res == 'new text at '+existing, f"Expected exact match reattachment, got: {res}"
 
+
+@pytest.mark.parametrize("old_count,new_count", [(1, 2), (2, 3), (3, 2)])
+def test_reattach_comments_changed_count_preserves_content(
+    monkeypatch, old_count, new_count,
+):
+    marker = '<ac:inline-comment-marker ac:ref="c1">foo</ac:inline-comment-marker>'
+    existing = '<p>' + ' '.join(['foo'] * (old_count - 1) + [marker]) + '</p>'
+    new_content = '<p>' + ' '.join(['foo'] * new_count) + '</p>'
+    monkeypatch.setattr(upload_to_confluence, 'fetch_page_content', lambda c, pid: existing)
+    monkeypatch.setattr(upload_to_confluence, 'fetch_existing_inline_comments', lambda c, pid: [])
+
+    result = upload_to_confluence.reattach_comments(None, new_content, "pid")
+
+    placeholder = '<ac:inline-comment-marker ac:ref="c1">[comment]</ac:inline-comment-marker>'
+    assert result.count(placeholder) == 1
+    assert result.replace(placeholder, '') == new_content
+
+
+def test_reattach_comments_changed_count_preserves_multiple_markers(monkeypatch):
+    first = '<ac:inline-comment-marker ac:ref="c1">foo</ac:inline-comment-marker>'
+    second = '<ac:inline-comment-marker ac:ref="c2">foo</ac:inline-comment-marker>'
+    exact = '<ac:inline-comment-marker ac:ref="c3">bar</ac:inline-comment-marker>'
+    existing = f'<p>{first} {second} {exact}</p>'
+    new_content = '<p>foo foo foo bar</p>'
+    monkeypatch.setattr(upload_to_confluence, 'fetch_page_content', lambda c, pid: existing)
+    monkeypatch.setattr(upload_to_confluence, 'fetch_existing_inline_comments', lambda c, pid: [])
+
+    result = upload_to_confluence.reattach_comments(None, new_content, "pid")
+
+    for comment_id in ('c1', 'c2'):
+        placeholder = f'<ac:inline-comment-marker ac:ref="{comment_id}">[comment]</ac:inline-comment-marker>'
+        assert result.count(placeholder) == 1
+        result = result.replace(placeholder, '')
+    assert result.count(exact) == 1
+    assert result.replace(exact, 'bar') == new_content
+
+
 def test_reattach_comments_rough(monkeypatch):
     # existing content with one comment, new content missing the text
     existing = '<p>start<ac:inline-comment-marker ac:ref="c1">foo</ac:inline-comment-marker>end</p>'
