@@ -217,13 +217,33 @@ def test_unreadable_include_is_fatal(include_runner):
     if os.geteuid() == 0:
         pytest.skip("Root can read files regardless of their permission bits")
     r = include_runner
-    r.write("src/main.md", directive("unreadable.md"))
-    r.write("src/unreadable.md", "Hidden.\n")
-    r.run(["chmod", "000", "src/unreadable.md"], cwd=r.content_path)
+    # Docker Desktop's shared filesystem can allow reads despite mode 000.
+    # Create this fixture on the reader's native filesystem instead.
+    result = r.run([
+        "python3", "-c", """
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory).resolve()
+    (root / 'src').mkdir()
+    (root / 'src/main.md').write_text(sys.argv[2])
+    unreadable = root / 'src/unreadable.md'
+    unreadable.write_text('Hidden.\\n')
+    unreadable.chmod(0)
     try:
-        result = r.pandoc(check=False)
-        assert result.returncode != 0
-        assert "cannot read" in result.stderr
-        assert "src/main.md -> src/unreadable.md" in result.stderr
+        result = subprocess.run([
+            'pandoc', 'src/main.md', '--from', 'markdown-example_lists',
+            '--lua-filter', sys.argv[1], '-M', f'pwt-content-root={root}',
+            '-t', 'json',
+        ], cwd=root)
     finally:
-        r.run(["chmod", "600", "src/unreadable.md"], cwd=r.content_path)
+        unreadable.chmod(0o600)
+    sys.exit(result.returncode)
+""", f"{r.tools}/theme/include-files.lua", directive("unreadable.md"),
+    ], check=False, cwd="/tmp", mount_content=False)
+    assert result.returncode != 0
+    assert "cannot read" in result.stderr, result.stderr
+    assert "src/main.md -> src/unreadable.md" in result.stderr, result.stderr

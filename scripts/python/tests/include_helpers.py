@@ -20,6 +20,7 @@ class IncludeRunner:
     tools: str
     content_path: str
     docker_image: str | None = None
+    read_only_mounts: tuple[tuple[Path, str], ...] = ()
 
     def write(self, name: str, text: str) -> Path:
         path = self.content / name
@@ -42,14 +43,22 @@ class IncludeRunner:
         else:
             (self.content / name).unlink()
 
-    def run(self, command, *, input=None, check=True, cwd=None):
+    def run(self, command, *, input=None, check=True, cwd=None, mount_content=True):
         if self.docker_image:
             root = Path(__file__).resolve().parents[3]
+            content_mount = ([
+                "--mount", f"type=bind,source={self.content},target={self.content_path}",
+            ] if mount_content else [])
+            extra_mounts = []
+            for source, target in self.read_only_mounts:
+                extra_mounts.extend([
+                    "--mount", f"type=bind,source={source},target={target},readonly",
+                ])
             command = [
                 "docker", "run", "--rm", "-i", "--user", f"{os.getuid()}:{os.getgid()}",
                 "--mount", f"type=bind,source={root},target=/tools,readonly",
-                "--mount", f"type=bind,source={self.content},target=/content",
-                "--workdir", cwd or "/content", "--entrypoint", command[0],
+                *content_mount, *extra_mounts,
+                "--workdir", cwd or self.content_path, "--entrypoint", command[0],
                 self.docker_image, *command[1:],
             ]
         result = subprocess.run(command, input=input, text=True, capture_output=True,

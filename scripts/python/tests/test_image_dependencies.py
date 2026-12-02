@@ -286,6 +286,25 @@ def test_collect_make_dependencies_adds_drawio_candidates_only_to_xhtml(tmp_path
     assert "drawio" not in html_rule
 
 
+def test_make_variable_path_preserves_external_directory_symlinks(tmp_path):
+    content_root = tmp_path / "content"
+    parts = content_root / "src/parts"
+    parts.mkdir(parents=True)
+    external = tmp_path / "shared sources"
+    external.mkdir()
+    (external / "chapter.md").write_text("Shared text.\n")
+    (parts / "shared").symlink_to(external, target_is_directory=True)
+
+    assert make_variable_path(
+        parts / "shared/chapter.md", content_root, content_root / "build",
+    ) == "$(SRC_DIR)/parts/shared/chapter.md"
+    # Retain the same dependency name when a previously used target disappears.
+    (external / "chapter.md").unlink()
+    assert make_variable_path(
+        parts / "shared/chapter.md", content_root, content_root / "build",
+    ) == "$(SRC_DIR)/parts/shared/chapter.md"
+
+
 def test_make_dry_run_rebuilds_only_document_for_touched_image(tmp_path):
     missing_tools = [tool for tool in ("git", "make", "pandoc") if not shutil.which(tool)]
     if missing_tools:

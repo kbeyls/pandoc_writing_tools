@@ -64,7 +64,8 @@ interface:
 
 ```text
 build_content_with_docker.sh --content-root PATH \
-  [--base-dockerfile PATH] -- [MAKE_ARGUMENTS...]
+  [--base-dockerfile PATH] \
+  [--read-only-mount HOST_DIR CONTAINER_DIR]... -- [MAKE_ARGUMENTS...]
 ```
 
 "`--content-root` identifies the root of the content repository that the
@@ -77,6 +78,40 @@ Make. With no make arguments, the helper runs `make all`.
 
 The optional `--base-dockerfile` path may be absolute or relative to the content
 root. It provides the advanced customization described next.
+
+## Include sources from another repository
+
+Docker normally sees only the content repository, mounted at `/src`. A symlink
+to a sibling directory works on the host but is broken in Docker until that
+directory is also mounted. Declare additional read-only directories in the
+content wrapper:
+
+```shell
+exec "${CONTENT_ROOT}/pandoc_writing_tools/docker/build_content_with_docker.sh" \
+  --content-root "${CONTENT_ROOT}" \
+  --read-only-mount ../shared-docs /shared-docs \
+  -- "$@"
+```
+
+`HOST_DIR` may be absolute or relative to the content repository, regardless of
+the caller's working directory. `CONTAINER_DIR` must be an absolute normalized
+path outside `/src`; choose it to match where the symlink resolves inside the
+container. The example supports `src/parts/shared -> ../../../shared-docs`.
+Include `parts/shared/chapter.md` from a root document under `src/`.
+
+Link the source **directory**, so relative images, nested includes, and evidence
+paths resolve through the same link. Generated Make dependencies retain those
+in-repository symlink paths and remain usable on the host and in Docker.
+Changing an included file or referenced image in the sibling checkout rebuilds
+its consumers. Retargeting a symlink to an older file may require an explicit
+rebuild, just as with other timestamp-based Make prerequisites.
+
+Repeat `--read-only-mount` for additional directories. Spaces and shell
+metacharacters are supported as literal path characters; commas, double quotes,
+and newlines in mount paths are rejected. Missing source directories and invalid
+destinations are reported before image builds start. These mounts are available
+only to the running build container, not to Dockerfile image-build steps. They
+do not modify the external sources or invalidate cached image layers.
 
 ## Customize the container with a Dockerfile
 

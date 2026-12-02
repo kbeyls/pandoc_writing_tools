@@ -50,6 +50,7 @@ def run_helper(
     content_root: Path,
     *make_arguments: str,
     base_dockerfile: str | None = None,
+    read_only_mounts: tuple[tuple[str, str], ...] = (),
     check: bool = True,
 ) -> tuple[subprocess.CompletedProcess[str], list[dict[str, object]]]:
     bin_directory, calls_path = install_fake_docker(tmp_path)
@@ -60,6 +61,8 @@ def run_helper(
     command = [str(HELPER), "--content-root", str(content_root)]
     if base_dockerfile is not None:
         command.extend(["--base-dockerfile", base_dockerfile])
+    for source, target in read_only_mounts:
+        command.extend(["--read-only-mount", source, target])
     command.append("--")
     command.extend(make_arguments)
 
@@ -279,3 +282,76 @@ def test_content_dockerfile_preserves_inherited_entrypoint():
     assert "UV_CACHE_DIR=/root/.cache/uv" in dockerfile
     assert "uv sync --locked --no-install-project --inexact" in dockerfile
     assert "ENTRYPOINT" not in dockerfile
+
+
+@pytest.mark.parametrize("with_python_metadata", [False, True])
+def test_read_only_mounts_preserve_paths_and_make_arguments(
+    tmp_path: Path, with_python_metadata: bool,
+):
+    content = tmp_path / "content"
+    content.mkdir()
+    shared = tmp_path / "shared source"
+    shared.mkdir()
+    literal = tmp_path / "literal $(touch should-not-exist)"
+    literal.mkdir()
+    if with_python_metadata:
+        (content / "pyproject.toml").write_text("[project]\nname='test'\n")
+        (content / "uv.lock").write_text("version=1\n")
+
+    _, calls = run_helper(
+        tmp_path, content, "html", "VARIABLE=two words",
+        read_only_mounts=(("../shared source", "/shared source"),
+                          (str(literal), "/literal $target")),
+    )
+
+    runtime = calls[-1]["arguments"]
+    assert runtime[5:11] == [
+        "--mount", f"type=bind,source={content.resolve()},target=/src",
+        "--mount", f"type=bind,source={shared.resolve()},target=/shared source,readonly",
+        "--mount", f"type=bind,source={literal.resolve()},target=/literal $target,readonly",
+    ]
+    assert runtime[11].startswith("pandoc_writing_tools_")
+    assert runtime[12:] == ["html", "VARIABLE=two words"]
+    assert not (tmp_path / "should-not-exist").exists()
+    assert all("--mount" not in call["arguments"] for call in calls[:-1])
+
+
+@pytest.mark.parametrize(
+    ("source_name", "target", "message"),
+    [
+        ("missing", "/shared", "not a directory"),
+        ("shared", "relative", "absolute"),
+        ("shared", "/src", "overlaps"),
+        ("shared", "/src/parts", "overlaps"),
+        ("shared", "/", "overlaps"),
+        ("shared", "/other/../src", "normalized"),
+        ("shared", "/other/./data", "normalized"),
+        ("shared", "/other//data", "normalized"),
+        ("bad,source", "/shared", "commas"),
+        ("shared", "/shared,readonly=false", "commas"),
+        ("shared", "/shared\nextra", "newlines"),
+    ],
+)
+def test_invalid_read_only_mounts_fail_before_docker(
+    tmp_path: Path, source_name: str, target: str, message: str,
+):
+    content = tmp_path / "content"
+    content.mkdir()
+    source = tmp_path / source_name
+    if source_name != "missing":
+        source.mkdir()
+    result, calls = run_helper(
+        tmp_path, content, read_only_mounts=((str(source), target),), check=False,
+    )
+    assert result.returncode != 0
+    assert message in result.stderr
+    assert calls == []
+
+
+def test_read_only_mount_requires_both_paths(tmp_path: Path):
+    result = subprocess.run(
+        [str(HELPER), "--content-root", str(tmp_path), "--read-only-mount", "source"],
+        text=True, capture_output=True,
+    )
+    assert result.returncode != 0
+    assert "--read-only-mount requires HOST_DIR and CONTAINER_DIR" in result.stderr
